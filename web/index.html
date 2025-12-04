@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo4j Learning Guide & Test Scenarios</title>
+    <style>
+        :root {
+            --primary: #018bff;
+            --primary-dark: #0066cc;
+            --secondary: #6c757d;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --dark: #343a40;
+            --light: #f8f9fa;
+            --sidebar-width: 280px;
+            --header-height: 60px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background: var(--light);
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-height);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .header-subtitle {
+            margin-left: 20px;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: var(--header-height);
+            width: var(--sidebar-width);
+            height: calc(100vh - var(--header-height));
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar-section {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .sidebar-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--secondary);
+            padding: 0 20px 10px;
+            font-weight: 600;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav li a {
+            display: block;
+            padding: 10px 20px;
+            color: var(--dark);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav li a:hover {
+            background: var(--light);
+            border-left-color: var(--primary);
+        }
+
+        .sidebar-nav li a.active {
+            background: #e3f2fd;
+            border-left-color: var(--primary);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .sidebar-nav li.sub-item a {
+            padding-left: 35px;
+            font-size: 0.85rem;
+        }
+
+        /* Main Content */
+        .main {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--header-height);
+            padding: 30px 40px;
+            max-width: 1200px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--secondary);
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab:hover {
+            color: var(--primary);
+            background: var(--light);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            background: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 0 0 8px 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Typography */
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: var(--dark);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+        }
+
+        h3 {
+            font-size: 1.4rem;
+            margin: 25px 0 15px;
+            color: var(--dark);
+        }
+
+        h4 {
+            font-size: 1.1rem;
+            margin: 20px 0 10px;
+            color: var(--secondary);
+        }
+
+        p {
+            margin-bottom: 15px;
+        }
+
+        /* Table of Contents */
+        .toc {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 20px 25px;
+            margin-bottom: 30px;
+        }
+
+        .toc h4 {
+            margin: 0 0 15px;
+            color: var(--dark);
+            font-size: 1rem;
+        }
+
+        .toc ol {
+            padding-left: 20px;
+        }
+
+        .toc li {
+            margin: 8px 0;
+        }
+
+        .toc a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .toc a:hover {
+            text-decoration: underline;
+        }
+
+        /* Code blocks */
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        code {
+            font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--primary);
+        }
+
+        .card.success {
+            border-left-color: var(--success);
+        }
+
+        .card.warning {
+            border-left-color: var(--warning);
+        }
+
+        .card.danger {
+            border-left-color: var(--danger);
+        }
+
+        .card-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--dark);
+        }
+
+        /* Test Scenario Styles */
+        .scenario {
+            background: white;
+            border-radius: 8px;
+            margin: 20px 0;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .scenario-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+        }
+
+        .scenario-header h4 {
+            margin: 0;
+            color: white;
+        }
+
+        .scenario-body {
+            padding: 20px;
+        }
+
+        .scenario-steps {
+            list-style: none;
+            counter-reset: step;
+        }
+
+        .scenario-steps li {
+            position: relative;
+            padding: 15px 15px 15px 50px;
+            margin: 10px 0;
+            background: var(--light);
+            border-radius: 6px;
+        }
+
+        .scenario-steps li::before {
+            counter-increment: step;
+            content: counter(step);
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 25px;
+            height: 25px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Verification checklist */
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+
+        .checklist li {
+            padding: 10px 15px 10px 40px;
+            position: relative;
+            margin: 5px 0;
+            background: #e8f5e9;
+            border-radius: 6px;
+        }
+
+        .checklist li::before {
+            content: "✓";
+            position: absolute;
+            left: 15px;
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-beginner {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .badge-intermediate {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .badge-advanced {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                margin-left: 0;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            .sidebar, .header {
+                display: none;
+            }
+
+            .main {
+                margin: 0;
+            }
+        }
+
+        /* Utility */
+        .mt-20 { margin-top: 20px; }
+        .mb-20 { margin-bottom: 20px; }
+        .text-center { text-align: center; }
+        .text-muted { color: var(--secondary); }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <h1>Neo4j Learning Guide</h1>
+        <span class="header-subtitle">Python 기반 그래프 데이터베이스 학습 및 테스트 가이드</span>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-section">
+            <div class="sidebar-title">개요</div>
+            <ul class="sidebar-nav">
+                <li><a href="#overview" class="active">소개</a></li>
+                <li><a href="#environment">환경 설정</a></li>
+                <li><a href="#architecture">Neo4j 아키텍처</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title">학습 가이드</div>
+            <ul class="sidebar-nav">
+                <li><a href="#beginner">기초 과정</a></li>
+                <li class="sub-item"><a href="#cypher-basics">Cypher 기초</a></li>
+                <li class="sub-item"><a href="#crud">CRUD 작업</a></li>
+                <li><a href="#intermediate">중급 과정</a></li>
+                <li class="sub-item"><a href="#indexes">인덱스 & 제약조건</a></li>
+                <li class="sub-item"><a href="#transactions">트랜잭션</a></li>
+                <li><a href="#advanced">고급 과정</a></li>
+                <li class="sub-item"><a href="#algorithms">그래프 알고리즘</a></li>
+                <li class="sub-item"><a href="#optimization">성능 최적화</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title">테스트 시나리오</div>
+            <ul class="sidebar-nav">
+                <li><a href="#test-connection">연결 테스트</a></li>
+                <li><a href="#test-crud">CRUD 테스트</a></li>
+                <li><a href="#test-performance">성능 테스트</a></li>
+                <li><a href="#test-algorithms">알고리즘 테스트</a></li>
+            </ul>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title">부록</div>
+            <ul class="sidebar-nav">
+                <li><a href="#reference">Cypher 레퍼런스</a></li>
+                <li><a href="#troubleshooting">문제 해결</a></li>
+                <li><a href="#resources">추가 자료</a></li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" data-tab="learning">학습 가이드</div>
+            <div class="tab" data-tab="testing">테스트 시나리오</div>
+            <div class="tab" data-tab="reference">레퍼런스</div>
+        </div>
+
+        <!-- Learning Tab -->
+        <div id="learning" class="tab-content active">
+            <section id="overview">
+                <h2>Neo4j 학습 가이드</h2>
+
+                <div class="toc">
+                    <h4>목차</h4>
+                    <ol>
+                        <li><a href="#intro">Neo4j 소개</a></li>
+                        <li><a href="#environment">환경 설정</a></li>
+                        <li><a href="#beginner">기초 과정 (Beginner)</a></li>
+                        <li><a href="#intermediate">중급 과정 (Intermediate)</a></li>
+                        <li><a href="#advanced">고급 과정 (Advanced)</a></li>
+                    </ol>
+                </div>
+
+                <div id="intro">
+                    <h3>1. Neo4j 소개</h3>
+                    <p>Neo4j는 세계에서 가장 널리 사용되는 그래프 데이터베이스입니다. 노드(Node)와 관계(Relationship)를 기반으로 데이터를 저장하고 쿼리하는 방식으로, 복잡한 관계형 데이터를 효율적으로 처리합니다.</p>
+
+                    <div class="card">
+                        <div class="card-title">그래프 데이터베이스의 핵심 개념</div>
+                        <ul>
+                            <li><strong>노드 (Node)</strong>: 엔티티를 나타냄 (예: 사람, 제품, 위치)</li>
+                            <li><strong>관계 (Relationship)</strong>: 노드 간의 연결 (예: KNOWS, PURCHASED)</li>
+                            <li><strong>속성 (Property)</strong>: 노드/관계의 특성 (예: name, age)</li>
+                            <li><strong>레이블 (Label)</strong>: 노드의 유형 분류 (예: Person, Product)</li>
+                        </ul>
+                    </div>
+
+                    <h4>Neo4j vs 관계형 DB</h4>
+                    <table>
+                        <tr>
+                            <th>특성</th>
+                            <th>Neo4j (Graph DB)</th>
+                            <th>관계형 DB</th>
+                        </tr>
+                        <tr>
+                            <td>데이터 모델</td>
+                            <td>노드-관계 그래프</td>
+                            <td>테이블-행-열</td>
+                        </tr>
+                        <tr>
+                            <td>관계 표현</td>
+                            <td>1급 시민 (First-class citizen)</td>
+                            <td>외래 키 / JOIN</td>
+                        </tr>
+                        <tr>
+                            <td>쿼리 언어</td>
+                            <td>Cypher</td>
+                            <td>SQL</td>
+                        </tr>
+                        <tr>
+                            <td>관계 탐색 성능</td>
+                            <td>O(1) - 매우 빠름</td>
+                            <td>O(n) - JOIN 비용</td>
+                        </tr>
+                        <tr>
+                            <td>적합한 사용 사례</td>
+                            <td>소셜 네트워크, 추천, 사기 탐지</td>
+                            <td>트랜잭션 처리, 정형 데이터</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div id="environment">
+                    <h3>2. 환경 설정</h3>
+
+                    <div class="card success">
+                        <div class="card-title">현재 환경</div>
+                        <ul>
+                            <li><strong>Bolt Protocol</strong>: localhost:20015</li>
+                            <li><strong>HTTP Browser</strong>: localhost:20016</li>
+                            <li><strong>실행 환경</strong>: Docker Container</li>
+                        </ul>
+                    </div>
+
+                    <h4>Python 환경 설정</h4>
+                    <pre><code># 필수 패키지 설치
+pip install neo4j pandas matplotlib networkx
+
+# 연결 테스트
+from neo4j import GraphDatabase
+
+URI = "bolt://localhost:20015"
+AUTH = ("neo4j", "your_password")
+
+driver = GraphDatabase.driver(URI, auth=AUTH)
+driver.verify_connectivity()
+print("연결 성공!")</code></pre>
+                </div>
+
+                <div id="beginner">
+                    <h3>3. 기초 과정 <span class="badge badge-beginner">Beginner</span></h3>
+
+                    <h4 id="cypher-basics">3.1 Cypher 기초</h4>
+                    <p>Cypher는 Neo4j의 선언적 그래프 쿼리 언어입니다. ASCII art 스타일로 패턴을 표현합니다.</p>
+
+                    <table>
+                        <tr>
+                            <th>문법</th>
+                            <th>설명</th>
+                            <th>예시</th>
+                        </tr>
+                        <tr>
+                            <td><code>()</code></td>
+                            <td>노드</td>
+                            <td><code>(p:Person)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>[]</code></td>
+                            <td>관계</td>
+                            <td><code>[r:KNOWS]</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>--></code></td>
+                            <td>관계 방향</td>
+                            <td><code>(a)-->(b)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>{}</code></td>
+                            <td>속성</td>
+                            <td><code>{name: 'Alice'}</code></td>
+                        </tr>
+                    </table>
+
+                    <h4 id="crud">3.2 CRUD 작업</h4>
+
+                    <div class="card">
+                        <div class="card-title">CREATE - 노드 생성</div>
+<pre><code>// 단일 노드 생성
+CREATE (p:Person {name: 'Alice', age: 30})
+
+// 관계와 함께 생성
+CREATE (a:Person {name: 'Alice'})-[:KNOWS]->(b:Person {name: 'Bob'})</code></pre>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">MATCH - 데이터 조회</div>
+<pre><code>// 모든 Person 조회
+MATCH (p:Person) RETURN p
+
+// 조건부 조회
+MATCH (p:Person) WHERE p.age > 25 RETURN p.name, p.age
+
+// 관계 조회
+MATCH (p:Person)-[r:KNOWS]->(friend)
+RETURN p.name, friend.name</code></pre>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">SET - 데이터 수정</div>
+<pre><code>// 속성 수정
+MATCH (p:Person {name: 'Alice'})
+SET p.age = 31, p.email = 'alice@example.com'
+
+// 레이블 추가
+MATCH (p:Person {name: 'Alice'})
+SET p:Manager</code></pre>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">DELETE - 데이터 삭제</div>
+<pre><code>// 노드 삭제 (관계 없는 경우)
+MATCH (p:Person {name: 'Temp'})
+DELETE p
+
+// 노드와 관계 함께 삭제
+MATCH (p:Person {name: 'Temp'})
+DETACH DELETE p
+
+// 속성만 삭제
+MATCH (p:Person {name: 'Alice'})
+REMOVE p.email</code></pre>
+                    </div>
+                </div>
+
+                <div id="intermediate">
+                    <h3>4. 중급 과정 <span class="badge badge-intermediate">Intermediate</span></h3>
+
+                    <h4 id="indexes">4.1 인덱스 & 제약조건</h4>
+
+                    <div class="card">
+                        <div class="card-title">인덱스 유형</div>
+                        <table>
+                            <tr>
+                                <th>유형</th>
+                                <th>용도</th>
+                                <th>생성 문법</th>
+                            </tr>
+                            <tr>
+                                <td>B-Tree</td>
+                                <td>일반 검색, 범위 쿼리</td>
+                                <td><code>CREATE INDEX FOR (n:Label) ON (n.prop)</code></td>
+                            </tr>
+                            <tr>
+                                <td>Composite</td>
+                                <td>복합 속성 검색</td>
+                                <td><code>CREATE INDEX FOR (n:Label) ON (n.prop1, n.prop2)</code></td>
+                            </tr>
+                            <tr>
+                                <td>Text</td>
+                                <td>전문 검색</td>
+                                <td><code>CREATE TEXT INDEX FOR (n:Label) ON (n.prop)</code></td>
+                            </tr>
+                        </table>
+                    </div>
+
+<pre><code>// 인덱스 생성
+CREATE INDEX person_name_idx FOR (p:Person) ON (p.name)
+
+// 제약조건 생성
+CREATE CONSTRAINT person_email_unique
+FOR (p:Person) REQUIRE p.email IS UNIQUE
+
+// 인덱스 확인
+SHOW INDEXES</code></pre>
+
+                    <h4 id="transactions">4.2 트랜잭션</h4>
+                    <p>Neo4j는 ACID 트랜잭션을 완벽히 지원합니다.</p>
+
+<pre><code># Python에서 트랜잭션 사용
+def create_person_with_purchase(tx, name, email, product):
+    tx.run("""
+        CREATE (p:Person {name: $name, email: $email})
+    """, name=name, email=email)
+
+    tx.run("""
+        MATCH (p:Person {name: $name}), (prod:Product {name: $product})
+        CREATE (p)-[:PURCHASED]->(prod)
+    """, name=name, product=product)
+
+with driver.session() as session:
+    session.execute_write(create_person_with_purchase,
+                          "Frank", "frank@ex.com", "Laptop")</code></pre>
+
+                    <div class="card warning">
+                        <div class="card-title">트랜잭션 모범 사례</div>
+                        <ul>
+                            <li>트랜잭션을 가능한 짧게 유지</li>
+                            <li>읽기 전용 작업에는 <code>execute_read()</code> 사용</li>
+                            <li>에러 발생 시 자동 롤백 활용</li>
+                            <li>대량 작업 시 배치 처리 사용</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="advanced">
+                    <h3>5. 고급 과정 <span class="badge badge-advanced">Advanced</span></h3>
+
+                    <h4 id="algorithms">5.1 그래프 알고리즘</h4>
+
+                    <table>
+                        <tr>
+                            <th>카테고리</th>
+                            <th>알고리즘</th>
+                            <th>용도</th>
+                        </tr>
+                        <tr>
+                            <td>경로 탐색</td>
+                            <td>Shortest Path, All Paths</td>
+                            <td>최단 경로, 연결성 분석</td>
+                        </tr>
+                        <tr>
+                            <td>중심성</td>
+                            <td>PageRank, Betweenness</td>
+                            <td>영향력, 중요도 측정</td>
+                        </tr>
+                        <tr>
+                            <td>커뮤니티</td>
+                            <td>Louvain, Label Propagation</td>
+                            <td>그룹 탐지</td>
+                        </tr>
+                        <tr>
+                            <td>유사도</td>
+                            <td>Jaccard, Cosine</td>
+                            <td>추천, 중복 탐지</td>
+                        </tr>
+                    </table>
+
+<pre><code>// 최단 경로
+MATCH (start:User {name: 'Alice'}), (end:User {name: 'Eve'})
+MATCH path = shortestPath((start)-[:FOLLOWS*]->(end))
+RETURN [n IN nodes(path) | n.name] AS path
+
+// Degree Centrality
+MATCH (u:User)
+OPTIONAL MATCH (u)-[out:FOLLOWS]->()
+OPTIONAL MATCH ()-[in:FOLLOWS]->(u)
+RETURN u.name, count(DISTINCT out) AS following,
+       count(DISTINCT in) AS followers
+ORDER BY followers DESC
+
+// 친구 추천 (FoF)
+MATCH (user:User {name: 'Alice'})-[:FOLLOWS]->(friend)-[:FOLLOWS]->(fof)
+WHERE NOT (user)-[:FOLLOWS]->(fof) AND user <> fof
+RETURN fof.name, count(friend) AS mutual_friends
+ORDER BY mutual_friends DESC
+LIMIT 5</code></pre>
+
+                    <h4 id="optimization">5.2 성능 최적화</h4>
+
+                    <div class="card success">
+                        <div class="card-title">최적화 체크리스트</div>
+                        <ul class="checklist">
+                            <li>WHERE 절에 자주 사용되는 속성에 인덱스 생성</li>
+                            <li>PROFILE 명령으로 쿼리 계획 분석</li>
+                            <li>파라미터화된 쿼리 사용 (캐싱 활용)</li>
+                            <li>불필요한 속성 반환 최소화</li>
+                            <li>LIMIT 절로 결과 제한</li>
+                            <li>대량 작업 시 UNWIND + 배치 처리</li>
+                        </ul>
+                    </div>
+
+<pre><code>// 배치 처리 예제
+UNWIND $users AS userData
+MERGE (u:User {email: userData.email})
+ON CREATE SET u.name = userData.name, u.created = datetime()
+ON MATCH SET u.updated = datetime()
+
+// PROFILE로 성능 분석
+PROFILE MATCH (p:Person {name: 'Alice'})-[:KNOWS*1..3]->(friend)
+RETURN friend.name</code></pre>
+                </div>
+            </section>
+        </div>
+
+        <!-- Testing Tab -->
+        <div id="testing" class="tab-content">
+            <section id="test-scenarios">
+                <h2>테스트 시나리오</h2>
+
+                <div class="toc">
+                    <h4>테스트 시나리오 목차</h4>
+                    <ol>
+                        <li><a href="#test-connection">연결 테스트</a></li>
+                        <li><a href="#test-crud">CRUD 작업 테스트</a></li>
+                        <li><a href="#test-performance">성능 테스트</a></li>
+                        <li><a href="#test-algorithms">알고리즘 테스트</a></li>
+                        <li><a href="#test-transaction">트랜잭션 테스트</a></li>
+                    </ol>
+                </div>
+
+                <div id="test-connection" class="scenario">
+                    <div class="scenario-header">
+                        <h4>TC-001: Neo4j 연결 테스트</h4>
+                    </div>
+                    <div class="scenario-body">
+                        <p><strong>목적:</strong> Python Driver를 통한 Neo4j 연결 및 기본 동작 확인</p>
+
+                        <h5>테스트 단계</h5>
+                        <ol class="scenario-steps">
+                            <li>Neo4j Driver 초기화 및 연결</li>
+                            <li>연결 상태 확인 (verify_connectivity)</li>
+                            <li>서버 버전 정보 조회</li>
+                            <li>기본 쿼리 실행 테스트</li>
+                            <li>연결 종료</li>
+                        </ol>
+
+                        <h5>테스트 코드</h5>
+<pre><code>from neo4j import GraphDatabase
+
+def test_connection():
+    URI = "bolt://localhost:20015"
+    AUTH = ("neo4j", "password")
+
+    driver = GraphDatabase.driver(URI, auth=AUTH)
+
+    # 1. 연결 확인
+    driver.verify_connectivity()
+
+    # 2. 서버 정보 조회
+    with driver.session() as session:
+        result = session.run("""
+            CALL dbms.components()
+            YIELD name, versions, edition
+            RETURN name, versions, edition
+        """)
+        info = result.single()
+        print(f"Server: {info['name']} {info['versions']} ({info['edition']})")
+
+    # 3. 기본 쿼리 테스트
+    with driver.session() as session:
+        result = session.run("RETURN 'Hello Neo4j!' AS message")
+        assert result.single()['message'] == 'Hello Neo4j!'
+
+    driver.close()
+    return True
+
+# 실행
+assert test_connection() == True
+print("TC-001: PASSED")</code></pre>
+
+                        <h5>검증 항목</h5>
+                        <ul class="checklist">
+                            <li>연결이 성공적으로 수립됨</li>
+                            <li>서버 버전 정보가 정상적으로 반환됨</li>
+                            <li>기본 쿼리가 예상 결과를 반환함</li>
+                            <li>연결이 정상적으로 종료됨</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="test-crud" class="scenario">
+                    <div class="scenario-header">
+                        <h4>TC-002: CRUD 작업 테스트</h4>
+                    </div>
+                    <div class="scenario-body">
+                        <p><strong>목적:</strong> 노드 및 관계에 대한 CRUD 작업 정상 동작 확인</p>
+
+                        <h5>테스트 단계</h5>
+                        <ol class="scenario-steps">
+                            <li>CREATE: 테스트 노드 생성</li>
+                            <li>READ: 생성된 노드 조회</li>
+                            <li>UPDATE: 노드 속성 수정</li>
+                            <li>DELETE: 노드 삭제</li>
+                            <li>관계 생성 및 조회</li>
+                        </ol>
+
+                        <h5>테스트 코드</h5>
+<pre><code>def test_crud_operations(session):
+    # 테스트 데이터 정리
+    session.run("MATCH (n:TestNode) DETACH DELETE n")
+
+    # CREATE
+    session.run("""
+        CREATE (t:TestNode {id: 1, name: 'Test1', value: 100})
+    """)
+
+    # READ
+    result = session.run("""
+        MATCH (t:TestNode {id: 1})
+        RETURN t.name AS name, t.value AS value
+    """)
+    record = result.single()
+    assert record['name'] == 'Test1'
+    assert record['value'] == 100
+
+    # UPDATE
+    session.run("""
+        MATCH (t:TestNode {id: 1})
+        SET t.value = 200, t.updated = datetime()
+    """)
+    result = session.run("MATCH (t:TestNode {id: 1}) RETURN t.value AS value")
+    assert result.single()['value'] == 200
+
+    # DELETE
+    session.run("MATCH (t:TestNode {id: 1}) DELETE t")
+    result = session.run("MATCH (t:TestNode {id: 1}) RETURN count(t) AS count")
+    assert result.single()['count'] == 0
+
+    print("TC-002: PASSED")
+    return True</code></pre>
+
+                        <h5>검증 항목</h5>
+                        <ul class="checklist">
+                            <li>CREATE 후 노드가 정상 생성됨</li>
+                            <li>READ로 정확한 데이터 조회</li>
+                            <li>UPDATE 후 속성이 변경됨</li>
+                            <li>DELETE 후 노드가 완전히 제거됨</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="test-performance" class="scenario">
+                    <div class="scenario-header">
+                        <h4>TC-003: 성능 테스트</h4>
+                    </div>
+                    <div class="scenario-body">
+                        <p><strong>목적:</strong> 쿼리 성능 및 인덱스 효과 확인</p>
+
+                        <h5>테스트 단계</h5>
+                        <ol class="scenario-steps">
+                            <li>대량 데이터 생성 (1000+ 노드)</li>
+                            <li>인덱스 없이 검색 시간 측정</li>
+                            <li>인덱스 생성</li>
+                            <li>인덱스 있는 상태로 검색 시간 측정</li>
+                            <li>성능 개선율 계산</li>
+                        </ol>
+
+                        <h5>테스트 코드</h5>
+<pre><code>import time
+
+def test_performance(session):
+    # 테스트 데이터 생성
+    session.run("MATCH (n:PerfTest) DETACH DELETE n")
+
+    # 1000개 노드 생성
+    session.run("""
+        UNWIND range(1, 1000) AS i
+        CREATE (n:PerfTest {id: i, name: 'Node_' + toString(i)})
+    """)
+
+    # 인덱스 없이 검색
+    start = time.time()
+    for _ in range(100):
+        session.run("MATCH (n:PerfTest {id: 500}) RETURN n")
+    no_index_time = time.time() - start
+
+    # 인덱스 생성
+    session.run("CREATE INDEX perftest_id_idx IF NOT EXISTS FOR (n:PerfTest) ON (n.id)")
+    time.sleep(1)  # 인덱스 생성 대기
+
+    # 인덱스 있이 검색
+    start = time.time()
+    for _ in range(100):
+        session.run("MATCH (n:PerfTest {id: 500}) RETURN n")
+    with_index_time = time.time() - start
+
+    improvement = ((no_index_time - with_index_time) / no_index_time) * 100
+
+    print(f"Without Index: {no_index_time:.3f}s")
+    print(f"With Index: {with_index_time:.3f}s")
+    print(f"Improvement: {improvement:.1f}%")
+
+    # 정리
+    session.run("DROP INDEX perftest_id_idx IF EXISTS")
+    session.run("MATCH (n:PerfTest) DELETE n")
+
+    print("TC-003: PASSED")
+    return True</code></pre>
+
+                        <h5>검증 항목</h5>
+                        <ul class="checklist">
+                            <li>대량 데이터가 정상적으로 생성됨</li>
+                            <li>인덱스 생성이 성공함</li>
+                            <li>인덱스 사용 시 성능이 개선됨</li>
+                            <li>테스트 데이터가 정상적으로 정리됨</li>
+                        </ul>
+
+                        <div class="card warning">
+                            <div class="card-title">성능 기준치</div>
+                            <table>
+                                <tr>
+                                    <th>항목</th>
+                                    <th>기준</th>
+                                    <th>권장</th>
+                                </tr>
+                                <tr>
+                                    <td>단순 조회 (인덱스)</td>
+                                    <td>&lt; 10ms</td>
+                                    <td>&lt; 5ms</td>
+                                </tr>
+                                <tr>
+                                    <td>경로 탐색 (3홉)</td>
+                                    <td>&lt; 100ms</td>
+                                    <td>&lt; 50ms</td>
+                                </tr>
+                                <tr>
+                                    <td>집계 쿼리</td>
+                                    <td>&lt; 500ms</td>
+                                    <td>&lt; 200ms</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="test-algorithms" class="scenario">
+                    <div class="scenario-header">
+                        <h4>TC-004: 그래프 알고리즘 테스트</h4>
+                    </div>
+                    <div class="scenario-body">
+                        <p><strong>목적:</strong> 경로 탐색 및 중심성 알고리즘 정확성 검증</p>
+
+                        <h5>테스트 단계</h5>
+                        <ol class="scenario-steps">
+                            <li>테스트용 그래프 구성</li>
+                            <li>최단 경로 알고리즘 테스트</li>
+                            <li>Degree Centrality 계산</li>
+                            <li>커뮤니티 탐지 테스트</li>
+                            <li>결과 검증</li>
+                        </ol>
+
+                        <h5>테스트 코드</h5>
+<pre><code>def test_graph_algorithms(session):
+    # 테스트 그래프 생성
+    session.run("MATCH (n:AlgoTest) DETACH DELETE n")
+    session.run("""
+        CREATE (a:AlgoTest {name: 'A'})
+        CREATE (b:AlgoTest {name: 'B'})
+        CREATE (c:AlgoTest {name: 'C'})
+        CREATE (d:AlgoTest {name: 'D'})
+        CREATE (a)-[:CONNECTED]->(b)
+        CREATE (b)-[:CONNECTED]->(c)
+        CREATE (c)-[:CONNECTED]->(d)
+        CREATE (a)-[:CONNECTED]->(c)
+    """)
+
+    # 최단 경로 테스트
+    result = session.run("""
+        MATCH (start:AlgoTest {name: 'A'}), (end:AlgoTest {name: 'D'})
+        MATCH path = shortestPath((start)-[:CONNECTED*]->(end))
+        RETURN length(path) AS hops
+    """)
+    hops = result.single()['hops']
+    assert hops == 2, f"Expected 2 hops, got {hops}"
+
+    # Degree Centrality
+    result = session.run("""
+        MATCH (n:AlgoTest)
+        RETURN n.name AS name,
+               count { (n)-[:CONNECTED]->() } AS out_degree,
+               count { ()-[:CONNECTED]->(n) } AS in_degree
+        ORDER BY out_degree + in_degree DESC
+    """)
+    top_node = result.peek()
+    assert top_node['name'] in ['A', 'B', 'C']  # 가장 연결이 많은 노드
+
+    # 정리
+    session.run("MATCH (n:AlgoTest) DETACH DELETE n")
+
+    print("TC-004: PASSED")
+    return True</code></pre>
+
+                        <h5>검증 항목</h5>
+                        <ul class="checklist">
+                            <li>최단 경로가 정확히 계산됨</li>
+                            <li>Degree Centrality가 올바르게 계산됨</li>
+                            <li>경로 길이가 예상값과 일치</li>
+                            <li>알고리즘이 모든 노드를 처리함</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="test-transaction" class="scenario">
+                    <div class="scenario-header">
+                        <h4>TC-005: 트랜잭션 테스트</h4>
+                    </div>
+                    <div class="scenario-body">
+                        <p><strong>목적:</strong> ACID 트랜잭션 보장 확인</p>
+
+                        <h5>테스트 단계</h5>
+                        <ol class="scenario-steps">
+                            <li>트랜잭션 시작</li>
+                            <li>여러 작업 수행</li>
+                            <li>의도적 에러 발생</li>
+                            <li>롤백 확인</li>
+                            <li>정상 커밋 테스트</li>
+                        </ol>
+
+                        <h5>테스트 코드</h5>
+<pre><code>def test_transaction(driver):
+    # 초기 상태 확인
+    with driver.session() as session:
+        session.run("MATCH (n:TxTest) DELETE n")
+
+    # 롤백 테스트
+    try:
+        with driver.session() as session:
+            tx = session.begin_transaction()
+            tx.run("CREATE (n:TxTest {name: 'ShouldNotExist'})")
+            raise Exception("Intentional error")
+            tx.commit()
+    except:
+        pass  # 롤백됨
+
+    # 롤백 확인
+    with driver.session() as session:
+        result = session.run("MATCH (n:TxTest) RETURN count(n) AS count")
+        count = result.single()['count']
+        assert count == 0, "Transaction was not rolled back"
+
+    # 정상 커밋 테스트
+    with driver.session() as session:
+        tx = session.begin_transaction()
+        tx.run("CREATE (n:TxTest {name: 'ShouldExist'})")
+        tx.commit()
+
+    # 커밋 확인
+    with driver.session() as session:
+        result = session.run("MATCH (n:TxTest) RETURN count(n) AS count")
+        count = result.single()['count']
+        assert count == 1, "Transaction was not committed"
+        session.run("MATCH (n:TxTest) DELETE n")
+
+    print("TC-005: PASSED")
+    return True</code></pre>
+
+                        <h5>검증 항목</h5>
+                        <ul class="checklist">
+                            <li>에러 발생 시 트랜잭션이 롤백됨</li>
+                            <li>롤백된 데이터가 저장되지 않음</li>
+                            <li>정상 커밋 시 데이터가 저장됨</li>
+                            <li>Atomicity가 보장됨</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Reference Tab -->
+        <div id="reference" class="tab-content">
+            <section>
+                <h2>Cypher 레퍼런스</h2>
+
+                <div class="toc">
+                    <h4>목차</h4>
+                    <ol>
+                        <li><a href="#ref-clauses">주요 절 (Clauses)</a></li>
+                        <li><a href="#ref-functions">함수 (Functions)</a></li>
+                        <li><a href="#ref-patterns">패턴 (Patterns)</a></li>
+                        <li><a href="#ref-operators">연산자 (Operators)</a></li>
+                    </ol>
+                </div>
+
+                <div id="ref-clauses">
+                    <h3>1. 주요 절 (Clauses)</h3>
+
+                    <table>
+                        <tr>
+                            <th>절</th>
+                            <th>용도</th>
+                            <th>예시</th>
+                        </tr>
+                        <tr>
+                            <td><code>MATCH</code></td>
+                            <td>패턴 매칭</td>
+                            <td><code>MATCH (n:Person) RETURN n</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>CREATE</code></td>
+                            <td>노드/관계 생성</td>
+                            <td><code>CREATE (n:Person {name: 'A'})</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>MERGE</code></td>
+                            <td>있으면 매칭, 없으면 생성</td>
+                            <td><code>MERGE (n:Person {id: 1})</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>SET</code></td>
+                            <td>속성 설정</td>
+                            <td><code>SET n.name = 'New'</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>DELETE</code></td>
+                            <td>노드/관계 삭제</td>
+                            <td><code>DELETE n</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>DETACH DELETE</code></td>
+                            <td>노드와 관계 함께 삭제</td>
+                            <td><code>DETACH DELETE n</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>WHERE</code></td>
+                            <td>조건 필터링</td>
+                            <td><code>WHERE n.age > 25</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>RETURN</code></td>
+                            <td>결과 반환</td>
+                            <td><code>RETURN n.name, n.age</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>WITH</code></td>
+                            <td>중간 결과 전달</td>
+                            <td><code>WITH n, count(*) AS cnt</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>ORDER BY</code></td>
+                            <td>정렬</td>
+                            <td><code>ORDER BY n.name DESC</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>LIMIT</code></td>
+                            <td>결과 제한</td>
+                            <td><code>LIMIT 10</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>SKIP</code></td>
+                            <td>결과 건너뛰기</td>
+                            <td><code>SKIP 5</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>UNWIND</code></td>
+                            <td>리스트 펼치기</td>
+                            <td><code>UNWIND [1,2,3] AS x</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>OPTIONAL MATCH</code></td>
+                            <td>선택적 매칭 (LEFT JOIN)</td>
+                            <td><code>OPTIONAL MATCH (n)-[:R]->(m)</code></td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div id="ref-functions">
+                    <h3>2. 함수 (Functions)</h3>
+
+                    <h4>집계 함수</h4>
+                    <table>
+                        <tr>
+                            <th>함수</th>
+                            <th>설명</th>
+                            <th>예시</th>
+                        </tr>
+                        <tr>
+                            <td><code>count()</code></td>
+                            <td>개수</td>
+                            <td><code>count(n)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>sum()</code></td>
+                            <td>합계</td>
+                            <td><code>sum(n.price)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>avg()</code></td>
+                            <td>평균</td>
+                            <td><code>avg(n.age)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>min()</code> / <code>max()</code></td>
+                            <td>최소/최대</td>
+                            <td><code>min(n.score)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>collect()</code></td>
+                            <td>리스트 수집</td>
+                            <td><code>collect(n.name)</code></td>
+                        </tr>
+                    </table>
+
+                    <h4>문자열 함수</h4>
+                    <table>
+                        <tr>
+                            <th>함수</th>
+                            <th>설명</th>
+                        </tr>
+                        <tr>
+                            <td><code>toString()</code></td>
+                            <td>문자열 변환</td>
+                        </tr>
+                        <tr>
+                            <td><code>toUpper()</code> / <code>toLower()</code></td>
+                            <td>대/소문자 변환</td>
+                        </tr>
+                        <tr>
+                            <td><code>trim()</code></td>
+                            <td>공백 제거</td>
+                        </tr>
+                        <tr>
+                            <td><code>substring()</code></td>
+                            <td>부분 문자열</td>
+                        </tr>
+                        <tr>
+                            <td><code>split()</code></td>
+                            <td>문자열 분할</td>
+                        </tr>
+                    </table>
+
+                    <h4>리스트 함수</h4>
+                    <table>
+                        <tr>
+                            <th>함수</th>
+                            <th>설명</th>
+                        </tr>
+                        <tr>
+                            <td><code>size()</code></td>
+                            <td>크기</td>
+                        </tr>
+                        <tr>
+                            <td><code>head()</code></td>
+                            <td>첫 번째 요소</td>
+                        </tr>
+                        <tr>
+                            <td><code>tail()</code></td>
+                            <td>첫 번째 제외한 나머지</td>
+                        </tr>
+                        <tr>
+                            <td><code>last()</code></td>
+                            <td>마지막 요소</td>
+                        </tr>
+                        <tr>
+                            <td><code>range()</code></td>
+                            <td>범위 생성</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div id="ref-patterns">
+                    <h3>3. 패턴 (Patterns)</h3>
+
+                    <table>
+                        <tr>
+                            <th>패턴</th>
+                            <th>설명</th>
+                            <th>예시</th>
+                        </tr>
+                        <tr>
+                            <td><code>(n)</code></td>
+                            <td>노드</td>
+                            <td><code>(p:Person)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>--></code></td>
+                            <td>방향 있는 관계</td>
+                            <td><code>(a)-->(b)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>--</code></td>
+                            <td>방향 없는 관계</td>
+                            <td><code>(a)--(b)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>-[:TYPE]-></code></td>
+                            <td>관계 유형</td>
+                            <td><code>(a)-[:KNOWS]->(b)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>-[*]-></code></td>
+                            <td>가변 길이</td>
+                            <td><code>(a)-[:KNOWS*1..3]->(b)</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>shortestPath()</code></td>
+                            <td>최단 경로</td>
+                            <td><code>shortestPath((a)-[*]-(b))</code></td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div id="ref-operators">
+                    <h3>4. 연산자 (Operators)</h3>
+
+                    <h4>비교 연산자</h4>
+                    <table>
+                        <tr>
+                            <th>연산자</th>
+                            <th>설명</th>
+                        </tr>
+                        <tr><td><code>=</code></td><td>같음</td></tr>
+                        <tr><td><code><></code></td><td>다름</td></tr>
+                        <tr><td><code><</code>, <code>></code></td><td>비교</td></tr>
+                        <tr><td><code><=</code>, <code>>=</code></td><td>비교 (이상/이하)</td></tr>
+                        <tr><td><code>IS NULL</code></td><td>NULL 체크</td></tr>
+                        <tr><td><code>IS NOT NULL</code></td><td>NOT NULL 체크</td></tr>
+                    </table>
+
+                    <h4>논리 연산자</h4>
+                    <table>
+                        <tr>
+                            <th>연산자</th>
+                            <th>설명</th>
+                        </tr>
+                        <tr><td><code>AND</code></td><td>논리곱</td></tr>
+                        <tr><td><code>OR</code></td><td>논리합</td></tr>
+                        <tr><td><code>NOT</code></td><td>부정</td></tr>
+                        <tr><td><code>XOR</code></td><td>배타적 논리합</td></tr>
+                    </table>
+
+                    <h4>문자열 연산자</h4>
+                    <table>
+                        <tr>
+                            <th>연산자</th>
+                            <th>설명</th>
+                        </tr>
+                        <tr><td><code>STARTS WITH</code></td><td>시작 문자열</td></tr>
+                        <tr><td><code>ENDS WITH</code></td><td>끝 문자열</td></tr>
+                        <tr><td><code>CONTAINS</code></td><td>포함</td></tr>
+                        <tr><td><code>=~</code></td><td>정규식 매칭</td></tr>
+                    </table>
+
+                    <h4>리스트 연산자</h4>
+                    <table>
+                        <tr>
+                            <th>연산자</th>
+                            <th>설명</th>
+                        </tr>
+                        <tr><td><code>IN</code></td><td>리스트 포함 여부</td></tr>
+                        <tr><td><code>+</code></td><td>리스트 연결</td></tr>
+                        <tr><td><code>[n]</code></td><td>인덱스 접근</td></tr>
+                        <tr><td><code>[n..m]</code></td><td>슬라이스</td></tr>
+                    </table>
+                </div>
+
+                <div id="troubleshooting">
+                    <h3>문제 해결</h3>
+
+                    <div class="card danger">
+                        <div class="card-title">일반적인 오류</div>
+                        <table>
+                            <tr>
+                                <th>오류</th>
+                                <th>원인</th>
+                                <th>해결</th>
+                            </tr>
+                            <tr>
+                                <td>ServiceUnavailable</td>
+                                <td>Neo4j 서버 미실행</td>
+                                <td>Docker 컨테이너 상태 확인</td>
+                            </tr>
+                            <tr>
+                                <td>AuthenticationError</td>
+                                <td>인증 실패</td>
+                                <td>사용자명/비밀번호 확인</td>
+                            </tr>
+                            <tr>
+                                <td>ConstraintError</td>
+                                <td>제약조건 위반</td>
+                                <td>UNIQUE 값 중복 확인</td>
+                            </tr>
+                            <tr>
+                                <td>ClientError</td>
+                                <td>잘못된 Cypher 문법</td>
+                                <td>쿼리 문법 검토</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="resources">
+                    <h3>추가 자료</h3>
+
+                    <div class="card">
+                        <div class="card-title">공식 문서</div>
+                        <ul>
+                            <li><a href="https://neo4j.com/docs/" target="_blank">Neo4j Documentation</a></li>
+                            <li><a href="https://neo4j.com/docs/cypher-manual/" target="_blank">Cypher Manual</a></li>
+                            <li><a href="https://neo4j.com/docs/python-manual/" target="_blank">Python Driver Manual</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">학습 자료</div>
+                        <ul>
+                            <li><a href="https://graphacademy.neo4j.com/" target="_blank">Neo4j GraphAcademy</a> - 무료 온라인 강좌</li>
+                            <li><a href="https://neo4j.com/sandbox/" target="_blank">Neo4j Sandbox</a> - 온라인 실습 환경</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                // Add active class to clicked tab
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Sidebar navigation
+        document.querySelectorAll('.sidebar-nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                // Update active state
+                document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+
+                // Get target section
+                const targetId = this.getAttribute('href').substring(1);
+                const targetElement = document.getElementById(targetId);
+
+                if (targetElement) {
+                    // Determine which tab contains the target
+                    let tabId = 'learning'; // default
+                    if (targetId.startsWith('test-')) {
+                        tabId = 'testing';
+                    } else if (targetId.startsWith('ref-') || targetId === 'troubleshooting' || targetId === 'resources') {
+                        tabId = 'reference';
+                    }
+
+                    // Switch to correct tab
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+                    document.getElementById(tabId).classList.add('active');
+
+                    // Scroll to target
+                    setTimeout(() => {
+                        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 100);
+                }
+            });
+        });
+
+        // Highlight code blocks (simple syntax highlighting)
+        document.querySelectorAll('pre code').forEach(block => {
+            let html = block.innerHTML;
+            // Keywords
+            html = html.replace(/\b(MATCH|CREATE|MERGE|SET|DELETE|DETACH|REMOVE|RETURN|WITH|WHERE|ORDER BY|LIMIT|SKIP|UNWIND|OPTIONAL|CALL|YIELD|AS|AND|OR|NOT|IN|IS|NULL|TRUE|FALSE|CASE|WHEN|THEN|ELSE|END|ON|UNIQUE|INDEX|CONSTRAINT|FOR|REQUIRE|EXISTS|COUNT|PROFILE|EXPLAIN)\b/g, '<span style="color:#f92672">$1</span>');
+            // Strings
+            html = html.replace(/('[^']*')/g, '<span style="color:#a6e22e">$1</span>');
+            // Comments
+            html = html.replace(/(\/\/.*)/g, '<span style="color:#75715e">$1</span>');
+            // Numbers
+            html = html.replace(/\b(\d+)\b/g, '<span style="color:#ae81ff">$1</span>');
+            block.innerHTML = html;
+        });
+    </script>
+</body>
+</html>
